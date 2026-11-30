@@ -300,13 +300,14 @@
     label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
 
     /* Controle limpo dos campos por aba */
-    .fic-only, .comic-only, .anime-only, .series-only, .tags-only { display: none; }
+    .fic-only, .comic-only, .anime-only, .series-only, .filmes-only, .tags-only { display: none; }
     form.mode-novels .tags-only { display: flex; }
     form.mode-fanfics .fic-only,
     form.mode-fanfics .tags-only { display: flex; }
     form.mode-comics .comic-only { display: flex; }
     form.mode-animes .anime-only { display: flex; }
     form.mode-series .series-only { display: flex; }
+    form.mode-filmes .filmes-only { display: flex; }
 
     .modal-tag-selector {
       display: flex;
@@ -372,6 +373,7 @@
     <button class="tab-btn" data-tab="comics" onclick="switchTab('comics')">🎨 Manhwas / Mangás / Manhuas</button>
     <button class="tab-btn" data-tab="animes" onclick="switchTab('animes')">🎬 Animes</button>
     <button class="tab-btn" data-tab="series" onclick="switchTab('series')">📺 Séries / Doramas</button>
+    <button class="tab-btn" data-tab="filmes" onclick="switchTab('filmes')">🎥 Filmes</button>
   </nav>
 </header>
 
@@ -403,7 +405,7 @@
         <option value="">Todos os Tipos</option>
         <option value="Dorama">Dorama</option>
         <option value="Série">Série</option>
-        <option value="Filme">Filme</option>
+        <option value="Minissérie">Minissérie</option>
       </select>
 
       <select id="sortFilter" onchange="renderShelf()">
@@ -511,7 +513,7 @@
           <select id="fieldSeriesType">
             <option value="Dorama">Dorama</option>
             <option value="Série">Série</option>
-            <option value="Filme">Filme</option>
+            <option value="Minissérie">Minissérie</option>
           </select>
         </div>
 
@@ -523,6 +525,17 @@
         <div class="form-group series-only">
           <label>Temporada / Episódio Atual</label>
           <input type="text" id="fieldSeriesEpisode" placeholder="Ex: T1 Ep. 8">
+        </div>
+
+        <!-- Filmes fields -->
+        <div class="form-group filmes-only">
+          <label>Gênero(s)</label>
+          <input type="text" id="fieldFilmGenre" placeholder="Ex: Animação, Fantasia, Drama">
+        </div>
+
+        <div class="form-group filmes-only">
+          <label>Ano / Onde assistir (opcional)</label>
+          <input type="text" id="fieldFilmExtra" placeholder="Ex: 2024 • Netflix">
         </div>
 
         <!-- Cover -->
@@ -591,7 +604,7 @@
 <div class="loader-overlay" id="loader">⏳ Sincronizando com a planilha...</div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyKgdddULcorFliKfAIiPrdSAZ31YsTDeUjJmYptAcjK1tZrINALMueYLbeSuL4ybV0Wg/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtbsxdXuDrDCfQcj2_3xPUrb30JcBla2ULxBsHuTWE3uISYmD9yxBewzryMZoEOhdXiw/exec";
 
   const CUSTOM_TAGS = [
     { sym: "☆", desc: "Favorite" },
@@ -625,7 +638,7 @@
     { sym: "₩", desc: "Comic" }
   ];
 
-  let allData = { users: [], novels: [], fanfics: [], comics: [], animes: [], series: [] };
+  let allData = { users: [], novels: [], fanfics: [], comics: [], animes: [], series: [], filmes: [] };
   let loggedUser = JSON.parse(localStorage.getItem("shelf_logged_user")) || null;
   let viewingUser = "";
   let currentTab = "novels";
@@ -757,7 +770,8 @@
   }
 
   function formatStatusLabel(status, tab) {
-    if (tab !== "animes" && tab !== "series") return status;
+    const isWatch = tab === "animes" || tab === "series" || tab === "filmes";
+    if (!isWatch) return status;
     if (status === "Lendo") return "Assistindo";
     if (status === "Já li") return "Já vi";
     if (status === "Vou ler") return "Vou ver";
@@ -821,9 +835,11 @@
       else if (currentTab === "comics") subtitle = [item.comicType, item.genre, item.chapter].filter(Boolean).join(" • ");
       else if (currentTab === "animes") subtitle = [item.genre, item.episode].filter(Boolean).join(" • ");
       else if (currentTab === "series") subtitle = [item.seriesType, item.genre, item.episode].filter(Boolean).join(" • ");
+      else if (currentTab === "filmes") subtitle = [item.genre, item.extraInfo].filter(Boolean).join(" • ");
       else subtitle = item.notes || "";
 
-      const placeholderIcon = currentTab === "animes" ? "🎬" : currentTab === "series" ? "📺" : "📚";
+      const icons = { animes: "🎬", series: "📺", filmes: "🎥" };
+      const placeholderIcon = icons[currentTab] || "📚";
 
       return `
         <div class="book-card ${isFav ? 'is-favorite' : ''}" onclick="handleCardClick('${item.id}')">
@@ -867,7 +883,7 @@
 
   function updateModalStatusOptions() {
     const sel = document.getElementById("fieldStatus");
-    const isWatch = currentTab === "animes" || currentTab === "series";
+    const isWatch = currentTab === "animes" || currentTab === "series" || currentTab === "filmes";
     sel.innerHTML = `
       <option value="Vou ler">${isWatch ? "Vou ver" : "Vou ler"}</option>
       <option value="Lendo">${isWatch ? "Assistindo" : "Lendo"}</option>
@@ -915,6 +931,9 @@
         document.getElementById("fieldSeriesType").value = item.seriesType || "Dorama";
         document.getElementById("fieldSeriesGenre").value = item.genre || "";
         document.getElementById("fieldSeriesEpisode").value = item.episode || "";
+      } else if (currentTab === "filmes") {
+        document.getElementById("fieldFilmGenre").value = item.genre || "";
+        document.getElementById("fieldFilmExtra").value = item.extraInfo || "";
       }
       modalSelectedTags = [...(item.tags || [])];
     } else {
@@ -997,6 +1016,9 @@
       itemData.seriesType = document.getElementById("fieldSeriesType").value;
       itemData.genre = document.getElementById("fieldSeriesGenre").value.trim();
       itemData.episode = document.getElementById("fieldSeriesEpisode").value.trim();
+    } else if (currentTab === "filmes") {
+      itemData.genre = document.getElementById("fieldFilmGenre").value.trim();
+      itemData.extraInfo = document.getElementById("fieldFilmExtra").value.trim();
     }
 
     closeItemModal();
