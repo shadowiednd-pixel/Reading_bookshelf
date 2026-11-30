@@ -103,9 +103,9 @@
     .tab-btn {
       background: transparent;
       color: var(--text-muted);
-      padding: 11px 18px;
+      padding: 11px 16px;
       border-radius: 10px 10px 0 0;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       border-bottom: 3px solid transparent;
       white-space: nowrap;
     }
@@ -300,12 +300,13 @@
     label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
 
     /* Controle limpo dos campos por aba */
-    .fic-only, .comic-only, .anime-only, .tags-only { display: none; }
+    .fic-only, .comic-only, .anime-only, .series-only, .tags-only { display: none; }
     form.mode-novels .tags-only { display: flex; }
     form.mode-fanfics .fic-only,
     form.mode-fanfics .tags-only { display: flex; }
     form.mode-comics .comic-only { display: flex; }
     form.mode-animes .anime-only { display: flex; }
+    form.mode-series .series-only { display: flex; }
 
     .modal-tag-selector {
       display: flex;
@@ -370,6 +371,7 @@
     <button class="tab-btn" data-tab="fanfics" onclick="switchTab('fanfics')">✍️ Fanfics</button>
     <button class="tab-btn" data-tab="comics" onclick="switchTab('comics')">🎨 Manhwas / Mangás / Manhuas</button>
     <button class="tab-btn" data-tab="animes" onclick="switchTab('animes')">🎬 Animes</button>
+    <button class="tab-btn" data-tab="series" onclick="switchTab('series')">📺 Séries / Doramas</button>
   </nav>
 </header>
 
@@ -395,6 +397,13 @@
         <option value="Manhwa">Manhwa</option>
         <option value="Mangá">Mangá</option>
         <option value="Manhua">Manhua</option>
+      </select>
+
+      <select id="seriesTypeFilter" style="display:none;" onchange="renderShelf()">
+        <option value="">Todos os Tipos</option>
+        <option value="Dorama">Dorama</option>
+        <option value="Série">Série</option>
+        <option value="Filme">Filme</option>
       </select>
 
       <select id="sortFilter" onchange="renderShelf()">
@@ -496,6 +505,26 @@
           <input type="text" id="fieldEpisode" placeholder="Ex: T2 Ep. 12">
         </div>
 
+        <!-- Series / Doramas fields -->
+        <div class="form-group series-only">
+          <label>Tipo</label>
+          <select id="fieldSeriesType">
+            <option value="Dorama">Dorama</option>
+            <option value="Série">Série</option>
+            <option value="Filme">Filme</option>
+          </select>
+        </div>
+
+        <div class="form-group series-only">
+          <label>Gênero(s)</label>
+          <input type="text" id="fieldSeriesGenre" placeholder="Ex: Romance, Suspense, Fantasia">
+        </div>
+
+        <div class="form-group series-only">
+          <label>Temporada / Episódio Atual</label>
+          <input type="text" id="fieldSeriesEpisode" placeholder="Ex: T1 Ep. 8">
+        </div>
+
         <!-- Cover -->
         <div class="form-group full">
           <label>Capa (cole URL ou envie imagem do dispositivo)</label>
@@ -562,7 +591,7 @@
 <div class="loader-overlay" id="loader">⏳ Sincronizando com a planilha...</div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwMFI52YPoWXPMF8QN4vSMPeRK0dpoTsEYrgPJTcjg5n3DW-IgUAfUxXXfGC6M5vfjxAA/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyLyJdaRpkC5FdRoy1W3Oxycpfc204cmjdBlcZHK6FKyNKX7FyUEjhUins9kgZUx-r1oQ/exec";
 
   const CUSTOM_TAGS = [
     { sym: "☆", desc: "Favorite" },
@@ -596,7 +625,7 @@
     { sym: "₩", desc: "Comic" }
   ];
 
-  let allData = { users: [], novels: [], fanfics: [], comics: [], animes: [] };
+  let allData = { users: [], novels: [], fanfics: [], comics: [], animes: [], series: [] };
   let loggedUser = JSON.parse(localStorage.getItem("shelf_logged_user")) || null;
   let viewingUser = "";
   let currentTab = "novels";
@@ -721,13 +750,14 @@
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
     const hasTags = tab === "novels" || tab === "fanfics";
     document.getElementById("comicTypeFilter").style.display = tab === "comics" ? "inline-block" : "none";
+    document.getElementById("seriesTypeFilter").style.display = tab === "series" ? "inline-block" : "none";
     document.getElementById("toggleTagsBtn").style.display = hasTags ? "inline-block" : "none";
     if (!hasTags) document.getElementById("tagDrawer").classList.remove("open");
     renderShelf();
   }
 
   function formatStatusLabel(status, tab) {
-    if (tab !== "animes") return status;
+    if (tab !== "animes" && tab !== "series") return status;
     if (status === "Lendo") return "Assistindo";
     if (status === "Já li") return "Já vi";
     if (status === "Vou ler") return "Vou ver";
@@ -738,6 +768,7 @@
     const search = document.getElementById("searchInput").value.toLowerCase();
     const status = document.getElementById("statusFilter").value;
     const comicType = document.getElementById("comicTypeFilter").value;
+    const seriesType = document.getElementById("seriesTypeFilter").value;
     const sort = document.getElementById("sortFilter").value;
     const hasTags = currentTab === "novels" || currentTab === "fanfics";
 
@@ -753,13 +784,14 @@
         String(item.genre || "").toLowerCase().includes(search);
 
       const statusMatch = !status || item.status === status;
-      const typeMatch = currentTab !== "comics" || !comicType || item.comicType === comicType;
+      const comicTypeMatch = currentTab !== "comics" || !comicType || item.comicType === comicType;
+      const seriesTypeMatch = currentTab !== "series" || !seriesType || item.seriesType === seriesType;
       const tagsMatch =
         !hasTags ||
         activeTagFilters.length === 0 ||
         activeTagFilters.every(t => (item.tags || []).includes(t));
 
-      return textMatch && statusMatch && typeMatch && tagsMatch;
+      return textMatch && statusMatch && comicTypeMatch && seriesTypeMatch && tagsMatch;
     });
 
     if (sort === "score") {
@@ -788,14 +820,17 @@
       if (currentTab === "fanfics") subtitle = [item.author, item.fandom].filter(Boolean).join(" • ");
       else if (currentTab === "comics") subtitle = [item.comicType, item.genre, item.chapter].filter(Boolean).join(" • ");
       else if (currentTab === "animes") subtitle = [item.genre, item.episode].filter(Boolean).join(" • ");
+      else if (currentTab === "series") subtitle = [item.seriesType, item.genre, item.episode].filter(Boolean).join(" • ");
       else subtitle = item.notes || "";
+
+      const placeholderIcon = currentTab === "animes" ? "🎬" : currentTab === "series" ? "📺" : "📚";
 
       return `
         <div class="book-card ${isFav ? 'is-favorite' : ''}" onclick="handleCardClick('${item.id}')">
           <div class="cover-wrapper">
             ${item.cover
               ? `<img src="${item.cover}" alt="${item.title}" loading="lazy">`
-              : `<div class="cover-placeholder">${currentTab === "animes" ? "🎬" : "📚"}<br><br>${item.title}</div>`
+              : `<div class="cover-placeholder">${placeholderIcon}<br><br>${item.title}</div>`
             }
             <span class="badge-status">${displayStatus}</span>
             ${item.score ? `<span class="badge-score">★ ${item.score}</span>` : ""}
@@ -832,11 +867,11 @@
 
   function updateModalStatusOptions() {
     const sel = document.getElementById("fieldStatus");
-    const isAnime = currentTab === "animes";
+    const isWatch = currentTab === "animes" || currentTab === "series";
     sel.innerHTML = `
-      <option value="Vou ler">${isAnime ? "Vou ver" : "Vou ler"}</option>
-      <option value="Lendo">${isAnime ? "Assistindo" : "Lendo"}</option>
-      <option value="Já li">${isAnime ? "Já vi" : "Já li"}</option>
+      <option value="Vou ler">${isWatch ? "Vou ver" : "Vou ler"}</option>
+      <option value="Lendo">${isWatch ? "Assistindo" : "Lendo"}</option>
+      <option value="Já li">${isWatch ? "Já vi" : "Já li"}</option>
       <option value="Quero">Quero</option>
       <option value="Dropado">Dropado</option>
     `;
@@ -876,6 +911,10 @@
       } else if (currentTab === "animes") {
         document.getElementById("fieldAnimeGenre").value = item.genre || "";
         document.getElementById("fieldEpisode").value = item.episode || "";
+      } else if (currentTab === "series") {
+        document.getElementById("fieldSeriesType").value = item.seriesType || "Dorama";
+        document.getElementById("fieldSeriesGenre").value = item.genre || "";
+        document.getElementById("fieldSeriesEpisode").value = item.episode || "";
       }
       modalSelectedTags = [...(item.tags || [])];
     } else {
@@ -954,6 +993,10 @@
     } else if (currentTab === "animes") {
       itemData.genre = document.getElementById("fieldAnimeGenre").value.trim();
       itemData.episode = document.getElementById("fieldEpisode").value.trim();
+    } else if (currentTab === "series") {
+      itemData.seriesType = document.getElementById("fieldSeriesType").value;
+      itemData.genre = document.getElementById("fieldSeriesGenre").value.trim();
+      itemData.episode = document.getElementById("fieldSeriesEpisode").value.trim();
     }
 
     closeItemModal();
