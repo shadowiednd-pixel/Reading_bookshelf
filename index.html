@@ -299,6 +299,14 @@
     .form-group.full { grid-column: 1 / -1; }
     label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
 
+    /* Controle limpo dos campos por aba */
+    .fic-only, .comic-only, .anime-only, .tags-only { display: none; }
+    form.mode-novels .tags-only { display: flex; }
+    form.mode-fanfics .fic-only,
+    form.mode-fanfics .tags-only { display: flex; }
+    form.mode-comics .comic-only { display: flex; }
+    form.mode-animes .anime-only { display: flex; }
+
     .modal-tag-selector {
       display: flex;
       flex-wrap: wrap;
@@ -361,6 +369,7 @@
     <button class="tab-btn active" data-tab="novels" onclick="switchTab('novels')">📖 Novels</button>
     <button class="tab-btn" data-tab="fanfics" onclick="switchTab('fanfics')">✍️ Fanfics</button>
     <button class="tab-btn" data-tab="comics" onclick="switchTab('comics')">🎨 Manhwas / Mangás / Manhuas</button>
+    <button class="tab-btn" data-tab="animes" onclick="switchTab('animes')">🎬 Animes</button>
   </nav>
 </header>
 
@@ -374,9 +383,9 @@
     <div class="filter-group">
       <select id="statusFilter" onchange="renderShelf()">
         <option value="">Todos os Status</option>
-        <option value="Lendo">Lendo</option>
-        <option value="Já li">Já li</option>
-        <option value="Vou ler">Vou ler</option>
+        <option value="Lendo">Lendo / Assistindo</option>
+        <option value="Já li">Já li / Já vi</option>
+        <option value="Vou ler">Vou ler / Vou ver</option>
         <option value="Quero">Quero</option>
         <option value="Dropado">Dropado</option>
       </select>
@@ -440,6 +449,7 @@
           <input type="number" id="fieldScore" step="0.5" min="0" max="10">
         </div>
 
+        <!-- Fanfic fields -->
         <div class="form-group fic-only">
           <label>Autor(a)</label>
           <input type="text" id="fieldAuthor">
@@ -455,7 +465,8 @@
           <input type="url" id="fieldLink" placeholder="https://...">
         </div>
 
-        <div class="form-group comic-only" style="display:none;">
+        <!-- Comic fields -->
+        <div class="form-group comic-only">
           <label>Tipo</label>
           <select id="fieldComicType">
             <option value="Manhwa">Manhwa</option>
@@ -464,22 +475,35 @@
           </select>
         </div>
 
-        <div class="form-group comic-only" style="display:none;">
+        <div class="form-group comic-only">
           <label>Gênero(s)</label>
           <input type="text" id="fieldGenre">
         </div>
 
-        <div class="form-group comic-only" style="display:none;">
+        <div class="form-group comic-only">
           <label>Capítulo Atual</label>
           <input type="text" id="fieldChapter">
         </div>
 
+        <!-- Anime fields -->
+        <div class="form-group anime-only">
+          <label>Gênero(s)</label>
+          <input type="text" id="fieldAnimeGenre" placeholder="Ex: Ação, Fantasia, Esporte">
+        </div>
+
+        <div class="form-group anime-only">
+          <label>Temporada / Episódio Atual</label>
+          <input type="text" id="fieldEpisode" placeholder="Ex: T2 Ep. 12">
+        </div>
+
+        <!-- Cover -->
         <div class="form-group full">
           <label>Capa (cole URL ou envie imagem do dispositivo)</label>
           <input type="url" id="fieldCoverUrl" placeholder="https://...">
           <input type="file" id="fieldCoverFile" accept="image/*" style="margin-top:6px; font-size:0.8rem;" onchange="compressImage(event)">
         </div>
 
+        <!-- Tags (Novels & Fanfics) -->
         <div class="form-group full tags-only">
           <label>Tags Personalizadas</label>
           <div class="modal-tag-selector" id="modalTagSelector"></div>
@@ -538,7 +562,7 @@
 <div class="loader-overlay" id="loader">⏳ Sincronizando com a planilha...</div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzUxDwrQjFDmYZOrN4T7TnRJDZr8y4-PfFJJtPsc56nfIbwopp5ZGq-JksPevxwPoiiJA/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwMFI52YPoWXPMF8QN4vSMPeRK0dpoTsEYrgPJTcjg5n3DW-IgUAfUxXXfGC6M5vfjxAA/exec";
 
   const CUSTOM_TAGS = [
     { sym: "☆", desc: "Favorite" },
@@ -572,7 +596,7 @@
     { sym: "₩", desc: "Comic" }
   ];
 
-  let allData = { users: [], novels: [], fanfics: [], comics: [] };
+  let allData = { users: [], novels: [], fanfics: [], comics: [], animes: [] };
   let loggedUser = JSON.parse(localStorage.getItem("shelf_logged_user")) || null;
   let viewingUser = "";
   let currentTab = "novels";
@@ -695,11 +719,19 @@
   function switchTab(tab) {
     currentTab = tab;
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    const isComics = tab === "comics";
-    document.getElementById("comicTypeFilter").style.display = isComics ? "inline-block" : "none";
-    document.getElementById("toggleTagsBtn").style.display = isComics ? "none" : "inline-block";
-    if (isComics) document.getElementById("tagDrawer").classList.remove("open");
+    const hasTags = tab === "novels" || tab === "fanfics";
+    document.getElementById("comicTypeFilter").style.display = tab === "comics" ? "inline-block" : "none";
+    document.getElementById("toggleTagsBtn").style.display = hasTags ? "inline-block" : "none";
+    if (!hasTags) document.getElementById("tagDrawer").classList.remove("open");
     renderShelf();
+  }
+
+  function formatStatusLabel(status, tab) {
+    if (tab !== "animes") return status;
+    if (status === "Lendo") return "Assistindo";
+    if (status === "Já li") return "Já vi";
+    if (status === "Vou ler") return "Vou ver";
+    return status;
   }
 
   function renderShelf() {
@@ -707,6 +739,7 @@
     const status = document.getElementById("statusFilter").value;
     const comicType = document.getElementById("comicTypeFilter").value;
     const sort = document.getElementById("sortFilter").value;
+    const hasTags = currentTab === "novels" || currentTab === "fanfics";
 
     let items = (allData[currentTab] || []).filter(item =>
       String(item.user || "").toLowerCase() === String(viewingUser || "").toLowerCase()
@@ -722,7 +755,7 @@
       const statusMatch = !status || item.status === status;
       const typeMatch = currentTab !== "comics" || !comicType || item.comicType === comicType;
       const tagsMatch =
-        currentTab === "comics" ||
+        !hasTags ||
         activeTagFilters.length === 0 ||
         activeTagFilters.every(t => (item.tags || []).includes(t));
 
@@ -749,10 +782,12 @@
       const tags = item.tags || [];
       const isFav = tags.includes("☆");
       const isPrint = tags.includes("□") || tags.includes("-");
+      const displayStatus = formatStatusLabel(item.status, currentTab);
 
       let subtitle = "";
       if (currentTab === "fanfics") subtitle = [item.author, item.fandom].filter(Boolean).join(" • ");
       else if (currentTab === "comics") subtitle = [item.comicType, item.genre, item.chapter].filter(Boolean).join(" • ");
+      else if (currentTab === "animes") subtitle = [item.genre, item.episode].filter(Boolean).join(" • ");
       else subtitle = item.notes || "";
 
       return `
@@ -760,9 +795,9 @@
           <div class="cover-wrapper">
             ${item.cover
               ? `<img src="${item.cover}" alt="${item.title}" loading="lazy">`
-              : `<div class="cover-placeholder">📚<br><br>${item.title}</div>`
+              : `<div class="cover-placeholder">${currentTab === "animes" ? "🎬" : "📚"}<br><br>${item.title}</div>`
             }
-            <span class="badge-status">${item.status}</span>
+            <span class="badge-status">${displayStatus}</span>
             ${item.score ? `<span class="badge-score">★ ${item.score}</span>` : ""}
             ${isPrint ? `<span class="badge-print">□ Print</span>` : ""}
             ${item.link ? `<a class="badge-link" href="${item.link}" target="_blank" onclick="event.stopPropagation()">🔗 Ler</a>` : ""}
@@ -795,16 +830,27 @@
     }
   }
 
+  function updateModalStatusOptions() {
+    const sel = document.getElementById("fieldStatus");
+    const isAnime = currentTab === "animes";
+    sel.innerHTML = `
+      <option value="Vou ler">${isAnime ? "Vou ver" : "Vou ler"}</option>
+      <option value="Lendo">${isAnime ? "Assistindo" : "Lendo"}</option>
+      <option value="Já li">${isAnime ? "Já vi" : "Já li"}</option>
+      <option value="Quero">Quero</option>
+      <option value="Dropado">Dropado</option>
+    `;
+  }
+
   /* Item Modal */
   function openItemModal(id = null) {
     if (!isOwner()) return;
     const modal = document.getElementById("itemModal");
-    document.getElementById("itemForm").reset();
+    const form = document.getElementById("itemForm");
+    form.reset();
+    form.className = `mode-${currentTab}`;
+    updateModalStatusOptions();
     document.getElementById("editId").value = id || "";
-
-    document.querySelectorAll(".fic-only").forEach(el => el.style.display = currentTab === "fanfics" ? "flex" : "none");
-    document.querySelectorAll(".comic-only").forEach(el => el.style.display = currentTab === "comics" ? "flex" : "none");
-    document.querySelectorAll(".tags-only").forEach(el => el.style.display = currentTab !== "comics" ? "flex" : "none");
 
     modalSelectedTags = [];
 
@@ -827,6 +873,9 @@
         document.getElementById("fieldComicType").value = item.comicType || "Manhwa";
         document.getElementById("fieldGenre").value = item.genre || "";
         document.getElementById("fieldChapter").value = item.chapter || "";
+      } else if (currentTab === "animes") {
+        document.getElementById("fieldAnimeGenre").value = item.genre || "";
+        document.getElementById("fieldEpisode").value = item.episode || "";
       }
       modalSelectedTags = [...(item.tags || [])];
     } else {
@@ -882,6 +931,7 @@
     if (!isOwner()) return;
 
     const id = document.getElementById("editId").value || "id_" + Date.now();
+    const hasTags = currentTab === "novels" || currentTab === "fanfics";
     const itemData = {
       id,
       user: loggedUser.username,
@@ -890,7 +940,7 @@
       score: document.getElementById("fieldScore").value,
       cover: document.getElementById("fieldCoverUrl").value.trim(),
       notes: document.getElementById("fieldNotes").value.trim(),
-      tags: currentTab !== "comics" ? [...modalSelectedTags] : []
+      tags: hasTags ? [...modalSelectedTags] : []
     };
 
     if (currentTab === "fanfics") {
@@ -901,6 +951,9 @@
       itemData.comicType = document.getElementById("fieldComicType").value;
       itemData.genre = document.getElementById("fieldGenre").value.trim();
       itemData.chapter = document.getElementById("fieldChapter").value.trim();
+    } else if (currentTab === "animes") {
+      itemData.genre = document.getElementById("fieldAnimeGenre").value.trim();
+      itemData.episode = document.getElementById("fieldEpisode").value.trim();
     }
 
     closeItemModal();
@@ -1000,7 +1053,7 @@
       alert(result.message || "Erro ao entrar.");
     }
   }
-//i don't know// 
+
   function logoutUser() {
     loggedUser = null;
     localStorage.removeItem("shelf_logged_user");
