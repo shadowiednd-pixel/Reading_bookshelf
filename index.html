@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estante Compartilhada</title>
+  <style>
+    :root {
+      --bg-main: #121116;
+      --bg-card: #1c1a22;
+      --bg-surface: #25222d;
+      --bg-hover: #2f2b3a;
+      --text-main: #f3f1f7;
+      --text-muted: #a69fb5;
+      --accent: #b892ff;
+      --accent-soft: rgba(184, 146, 255, 0.15);
+      --gold: #ffd166;
+      --print-badge: #7bdff2;
+      --border: #332e40;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+
+    header {
+      background: linear-gradient(180deg, #1b1824 0%, var(--bg-main) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px 0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-top {
+      max-width: 1280px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .logo { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+
+    .shelf-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface);
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .shelf-switcher label { font-size: 0.8rem; color: var(--text-muted); }
+    .shelf-switcher select {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 2px 4px;
+      width: auto;
+    }
+
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary { background-color: var(--accent); color: #121116; padding: 9px 15px; font-size: 0.88rem; }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      font-size: 0.86rem;
+    }
+    .btn-secondary:hover { background-color: var(--bg-hover); }
+
+    .tabs { max-width: 1280px; margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; }
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 11px 18px;
+      border-radius: 10px 10px 0 0;
+      font-size: 0.92rem;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg-card); }
+
+    main { max-width: 1280px; margin: 22px auto 0; padding: 0 24px; }
+
+    .mode-banner {
+      background: var(--accent-soft);
+      border: 1px solid rgba(184, 146, 255, 0.3);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; align-items: center; }
+    .search-box { flex: 1; min-width: 220px; }
+
+    input[type="text"], input[type="password"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-group select { width: auto; min-width: 140px; }
+
+    .tag-drawer {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 22px;
+      display: none;
+    }
+    .tag-drawer.open { display: block; }
+    .tag-drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .tag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; }
+
+    .tag-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+    .tag-chip.selected { background-color: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .tag-sym {
+      font-weight: 700;
+      min-width: 38px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px 5px;
+      border-radius: 5px;
+      color: var(--gold);
+    }
+
+    .shelf-stats { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px; }
+
+    .bookshelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 22px;
+    }
+
+    .book-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .book-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .book-card.is-favorite { border-color: rgba(255, 209, 102, 0.5); }
+
+    .cover-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: linear-gradient(135deg, #272334, #181620);
+      overflow: hidden;
+    }
+    .cover-wrapper img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .badge-score, .badge-status, .badge-print, .badge-link {
+      position: absolute;
+      background: rgba(18, 17, 22, 0.88);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-status { top: 8px; left: 8px; color: var(--text-main); font-weight: 600; }
+    .badge-score { top: 8px; right: 8px; color: var(--gold); border: 1px solid rgba(255, 209, 102, 0.3); }
+    .badge-print { bottom: 8px; right: 8px; color: var(--print-badge); border: 1px solid rgba(123, 223, 242, 0.4); }
+    .badge-link {
+      bottom: 8px;
+      left: 8px;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid rgba(184, 146, 255, 0.4);
+    }
+
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-sub { font-size: 0.78rem; color: var(--text-muted); }
+    .card-tags { margin-top: auto; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+    .mini-tag {
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 0.74rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+    }
+    .modal.small { max-width: 400px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
+
+    .modal-tag-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+      padding: 10px;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .modal-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; gap: 10px; }
+    .btn-danger {
+      background: rgba(255, 92, 92, 0.15);
+      color: #ff7b7b;
+      border: 1px solid rgba(255, 92, 92, 0.3);
+      padding: 9px 14px;
+    }
+
+    .loader-overlay {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      display: none;
+      z-index: 200;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .bookshelf { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand-group">
+      <div class="logo">📚 Estante</div>
+      <div class="shelf-switcher">
+        <label>Vendo estante de:</label>
+        <select id="viewingUserSelect" onchange="changeViewingUser()"></select>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn-secondary" id="toggleTagsBtn" onclick="toggleTagDrawer()">🏷️ Tags</button>
+      <button class="btn-secondary" id="authBtn" onclick="openAuthModal()">👤 Entrar / Criar Perfil</button>
+      <button class="btn-primary" id="addBtn" style="display:none;" onclick="openItemModal()">+ Adicionar Obra</button>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="novels" onclick="switchTab('novels')">📖 Novels</button>
+    <button class="tab-btn" data-tab="fanfics" onclick="switchTab('fanfics')">✍️ Fanfics</button>
+    <button class="tab-btn" data-tab="comics" onclick="switchTab('comics')">🎨 Manhwas / Mangás / Manhuas</button>
+  </nav>
+</header>
+
+<main>
+  <div class="mode-banner" id="modeBanner" style="display:none;"></div>
+
+  <div class="controls">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Buscar por título, autor, fandom ou gênero..." oninput="renderShelf()">
+    </div>
+    <div class="filter-group">
+      <select id="statusFilter" onchange="renderShelf()">
+        <option value="">Todos os Status</option>
+        <option value="Lendo">Lendo</option>
+        <option value="Já li">Já li</option>
+        <option value="Vou ler">Vou ler</option>
+        <option value="Quero">Quero</option>
+        <option value="Dropado">Dropado</option>
+      </select>
+
+      <select id="comicTypeFilter" style="display:none;" onchange="renderShelf()">
+        <option value="">Todos os Tipos</option>
+        <option value="Manhwa">Manhwa</option>
+        <option value="Mangá">Mangá</option>
+        <option value="Manhua">Manhua</option>
+      </select>
+
+      <select id="sortFilter" onchange="renderShelf()">
+        <option value="recent">Mais Recentes</option>
+        <option value="score">Maior Nota</option>
+        <option value="title">Ordem Alfabética</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="tag-drawer" id="tagDrawer">
+    <div class="tag-drawer-header">
+      <span>Clique nas tags para filtrar esta estante:</span>
+      <button class="btn-secondary" style="padding: 4px 10px; font-size: 0.78rem;" onclick="clearTagFilters()">Limpar filtros</button>
+    </div>
+    <div class="tag-grid" id="tagLegendGrid"></div>
+  </div>
+
+  <div class="shelf-stats" id="shelfStats">Carregando estantes...</div>
+  <div class="bookshelf" id="bookshelf"></div>
+</main>
+
+<!-- Modal Add/Edit Obra -->
+<div class="modal-backdrop" id="itemModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Adicionar Obra</h3>
+      <button class="btn-secondary" onclick="closeItemModal()">✕</button>
+    </div>
+
+    <form id="itemForm" onsubmit="saveItem(event)">
+      <input type="hidden" id="editId">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Título *</label>
+          <input type="text" id="fieldTitle" required>
+        </div>
+
+        <div class="form-group">
+          <label>Status *</label>
+          <select id="fieldStatus">
+            <option value="Vou ler">Vou ler</option>
+            <option value="Lendo">Lendo</option>
+            <option value="Já li">Já li</option>
+            <option value="Quero">Quero</option>
+            <option value="Dropado">Dropado</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Nota (0 a 10)</label>
+          <input type="number" id="fieldScore" step="0.5" min="0" max="10">
+        </div>
+
+        <div class="form-group fic-only">
+          <label>Autor(a)</label>
+          <input type="text" id="fieldAuthor">
+        </div>
+
+        <div class="form-group fic-only">
+          <label>Fandom / Universo</label>
+          <input type="text" id="fieldFandom">
+        </div>
+
+        <div class="form-group full fic-only">
+          <label>Link da Fanfic (opcional)</label>
+          <input type="url" id="fieldLink" placeholder="https://...">
+        </div>
+
+        <div class="form-group comic-only" style="display:none;">
+          <label>Tipo</label>
+          <select id="fieldComicType">
+            <option value="Manhwa">Manhwa</option>
+            <option value="Mangá">Mangá</option>
+            <option value="Manhua">Manhua</option>
+          </select>
+        </div>
+
+        <div class="form-group comic-only" style="display:none;">
+          <label>Gênero(s)</label>
+          <input type="text" id="fieldGenre">
+        </div>
+
+        <div class="form-group comic-only" style="display:none;">
+          <label>Capítulo Atual</label>
+          <input type="text" id="fieldChapter">
+        </div>
+
+        <div class="form-group full">
+          <label>Capa (cole URL ou envie imagem do dispositivo)</label>
+          <input type="url" id="fieldCoverUrl" placeholder="https://...">
+          <input type="file" id="fieldCoverFile" accept="image/*" style="margin-top:6px; font-size:0.8rem;" onchange="compressImage(event)">
+        </div>
+
+        <div class="form-group full tags-only">
+          <label>Tags Personalizadas</label>
+          <div class="modal-tag-selector" id="modalTagSelector"></div>
+        </div>
+
+        <div class="form-group full">
+          <label>Observações / Sinopse Pessoal</label>
+          <textarea id="fieldNotes" rows="2"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-danger" id="deleteBtn" style="display:none;" onclick="deleteCurrentItem()">Excluir</button>
+        <div style="margin-left:auto; display:flex; gap:10px;">
+          <button type="button" class="btn-secondary" onclick="closeItemModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar na Nuvem</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Login / Criar Perfil -->
+<div class="modal-backdrop" id="authModal">
+  <div class="modal small">
+    <div class="modal-header">
+      <h3 id="authModalTitle">Entrar na Minha Estante</h3>
+      <button class="btn-secondary" onclick="closeAuthModal()">✕</button>
+    </div>
+
+    <form id="authForm" onsubmit="handleAuthSubmit(event)">
+      <div class="form-grid" style="grid-template-columns: 1fr;">
+        <div class="form-group">
+          <label>Nome / Apelido *</label>
+          <input type="text" id="authUser" required placeholder="Ex: sh4dowi3">
+        </div>
+        <div class="form-group">
+          <label>Senha *</label>
+          <input type="password" id="authPass" required placeholder="Sua senha">
+        </div>
+        <div class="form-group" id="emojiGroup" style="display:none;">
+          <label>Emoji do seu Perfil</label>
+          <input type="text" id="authEmoji" placeholder="Ex: 🦊, 🎨, 📚" maxlength="4">
+        </div>
+      </div>
+
+      <div class="modal-actions" style="flex-direction:column; align-items:stretch;">
+        <button type="submit" class="btn-primary" id="authSubmitBtn">Entrar</button>
+        <button type="button" class="btn-secondary" onclick="toggleAuthMode()" id="toggleAuthModeBtn">Não tenho perfil ainda — Criar agora</button>
+        <button type="button" class="btn-danger" id="logoutBtn" style="display:none;" onclick="logoutUser()">Sair da conta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="loader-overlay" id="loader">⏳ Sincronizando com a planilha...</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzUxDwrQjFDmYZOrN4T7TnRJDZr8y4-PfFJJtPsc56nfIbwopp5ZGq-JksPevxwPoiiJA/exec";
+
+  const CUSTOM_TAGS = [
+    { sym: "☆", desc: "Favorite" },
+    { sym: "◇", desc: "Good but not favorite" },
+    { sym: "+/-", desc: "Good, not as much as others" },
+    { sym: "~", desc: "Not great writing, but nice" },
+    { sym: "□", desc: "Print it & make a book" },
+    { sym: "-", desc: "Series (print most)" },
+    { sym: "¥", desc: "Incomplete" },
+    { sym: "×", desc: "Orphaned / anonymous" },
+    { sym: "♡", desc: "Fluff" },
+    { sym: "♡!", desc: "Fluff with drama" },
+    { sym: ";^;", desc: "Hurt/comfort max" },
+    { sym: "○", desc: "Hurt/comfort mid" },
+    { sym: "!!", desc: "Drama +" },
+    { sym: "♥︎", desc: "Has active romance" },
+    { sym: "(Ykw)", desc: "Smut" },
+    { sym: "(Ykw!)", desc: "Kink!smut" },
+    { sym: "♧", desc: "Omegaverse" },
+    { sym: "♤", desc: "Genderbend" },
+    { sym: "♣︎", desc: "Monsterfuck" },
+    { sym: "◆", desc: "Beastman" },
+    { sym: "£", desc: "Stiles is a shifter" },
+    { sym: "¤", desc: "BAMF" },
+    { sym: "@", desc: "Death and back" },
+    { sym: "♠︎", desc: "Normal life / modern AU" },
+    { sym: "≠", desc: "Big divergence / AU unmarked" },
+    { sym: "°", desc: "5 + 1" },
+    { sym: ">", desc: "Oneshot book" },
+    { sym: "¡", desc: "Crack / comedy" },
+    { sym: "₩", desc: "Comic" }
+  ];
+
+  let allData = { users: [], novels: [], fanfics: [], comics: [] };
+  let loggedUser = JSON.parse(localStorage.getItem("shelf_logged_user")) || null;
+  let viewingUser = "";
+  let currentTab = "novels";
+  let activeTagFilters = [];
+  let modalSelectedTags = [];
+  let isRegisterMode = false;
+
+  function showLoader(show, msg = "⏳ Sincronizando...") {
+    const el = document.getElementById("loader");
+    el.textContent = msg;
+    el.style.display = show ? "block" : "none";
+  }
+
+  async function init() {
+    renderTagLegend();
+    await fetchAllData();
+  }
+
+  async function fetchAllData() {
+    showLoader(true, "⏳ Carregando estantes...");
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=getAll`);
+      const data = await res.json();
+      if (data.status === "ok") {
+        allData = data;
+        populateUserSelector();
+        updatePermissionsUI();
+        renderShelf();
+      }
+    } catch (err) {
+      document.getElementById("shelfStats").textContent = "Erro ao conectar com a planilha. Verifique a URL do Script.";
+    } finally {
+      showLoader(false);
+    }
+  }
+
+  function populateUserSelector() {
+    const sel = document.getElementById("viewingUserSelect");
+    const users = allData.users || [];
+    if (users.length === 0) {
+      sel.innerHTML = `<option value="">Nenhum perfil cadastrado</option>`;
+      return;
+    }
+
+    sel.innerHTML = users.map(u =>
+      `<option value="${u.username}">${u.emoji} ${u.username}</option>`
+    ).join("");
+
+    if (!viewingUser || !users.some(u => u.username === viewingUser)) {
+      viewingUser = loggedUser && users.some(u => u.username === loggedUser.username)
+        ? loggedUser.username
+        : users[0].username;
+    }
+    sel.value = viewingUser;
+  }
+
+  function changeViewingUser() {
+    viewingUser = document.getElementById("viewingUserSelect").value;
+    updatePermissionsUI();
+    renderShelf();
+  }
+
+  function isOwner() {
+    return loggedUser && viewingUser && loggedUser.username.toLowerCase() === viewingUser.toLowerCase();
+  }
+
+  function updatePermissionsUI() {
+    const owner = isOwner();
+    document.getElementById("addBtn").style.display = owner ? "inline-block" : "none";
+    document.getElementById("authBtn").textContent = loggedUser
+      ? `✅ ${loggedUser.username}`
+      : "👤 Entrar / Criar Perfil";
+
+    const banner = document.getElementById("modeBanner");
+    if (!owner && viewingUser) {
+      banner.style.display = "flex";
+      banner.innerHTML = `
+        <span>👀 Você está visitando a estante de <strong>${viewingUser}</strong> (Modo Leitura).</span>
+        ${loggedUser ? `<button class="btn-secondary" style="padding:4px 10px; font-size:0.8rem;" onclick="goToMyShelf()">Voltar para minha estante</button>` : ""}
+      `;
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  function goToMyShelf() {
+    if (!loggedUser) return;
+    viewingUser = loggedUser.username;
+    document.getElementById("viewingUserSelect").value = viewingUser;
+    updatePermissionsUI();
+    renderShelf();
+  }
+
+  function renderTagLegend() {
+    const grid = document.getElementById("tagLegendGrid");
+    grid.innerHTML = CUSTOM_TAGS.map(t => `
+      <button type="button" class="tag-chip ${activeTagFilters.includes(t.sym) ? 'selected' : ''}" onclick="toggleFilterTag('${t.sym.replace(/'/g, "\\'")}')">
+        <span class="tag-sym">${t.sym}</span>
+        <span>${t.desc}</span>
+      </button>
+    `).join("");
+  }
+
+  function toggleTagDrawer() { document.getElementById("tagDrawer").classList.toggle("open"); }
+
+  function toggleFilterTag(sym) {
+    activeTagFilters = activeTagFilters.includes(sym)
+      ? activeTagFilters.filter(s => s !== sym)
+      : [...activeTagFilters, sym];
+    renderTagLegend();
+    renderShelf();
+  }
+
+  function clearTagFilters() {
+    activeTagFilters = [];
+    renderTagLegend();
+    renderShelf();
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    const isComics = tab === "comics";
+    document.getElementById("comicTypeFilter").style.display = isComics ? "inline-block" : "none";
+    document.getElementById("toggleTagsBtn").style.display = isComics ? "none" : "inline-block";
+    if (isComics) document.getElementById("tagDrawer").classList.remove("open");
+    renderShelf();
+  }
+
+  function renderShelf() {
+    const search = document.getElementById("searchInput").value.toLowerCase();
+    const status = document.getElementById("statusFilter").value;
+    const comicType = document.getElementById("comicTypeFilter").value;
+    const sort = document.getElementById("sortFilter").value;
+
+    let items = (allData[currentTab] || []).filter(item =>
+      String(item.user || "").toLowerCase() === String(viewingUser || "").toLowerCase()
+    );
+
+    items = items.filter(item => {
+      const textMatch =
+        String(item.title || "").toLowerCase().includes(search) ||
+        String(item.author || "").toLowerCase().includes(search) ||
+        String(item.fandom || "").toLowerCase().includes(search) ||
+        String(item.genre || "").toLowerCase().includes(search);
+
+      const statusMatch = !status || item.status === status;
+      const typeMatch = currentTab !== "comics" || !comicType || item.comicType === comicType;
+      const tagsMatch =
+        currentTab === "comics" ||
+        activeTagFilters.length === 0 ||
+        activeTagFilters.every(t => (item.tags || []).includes(t));
+
+      return textMatch && statusMatch && typeMatch && tagsMatch;
+    });
+
+    if (sort === "score") {
+      items.sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0));
+    } else if (sort === "title") {
+      items.sort((a, b) => String(a.title).localeCompare(String(b.title)));
+    } else {
+      items.reverse();
+    }
+
+    document.getElementById("shelfStats").textContent = `Estante de ${viewingUser || "..."} • ${items.length} obra(s)`;
+
+    const shelf = document.getElementById("bookshelf");
+    if (items.length === 0) {
+      shelf.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; padding:30px 0;">Nenhuma obra encontrada aqui.</p>`;
+      return;
+    }
+
+    shelf.innerHTML = items.map(item => {
+      const tags = item.tags || [];
+      const isFav = tags.includes("☆");
+      const isPrint = tags.includes("□") || tags.includes("-");
+
+      let subtitle = "";
+      if (currentTab === "fanfics") subtitle = [item.author, item.fandom].filter(Boolean).join(" • ");
+      else if (currentTab === "comics") subtitle = [item.comicType, item.genre, item.chapter].filter(Boolean).join(" • ");
+      else subtitle = item.notes || "";
+
+      return `
+        <div class="book-card ${isFav ? 'is-favorite' : ''}" onclick="handleCardClick('${item.id}')">
+          <div class="cover-wrapper">
+            ${item.cover
+              ? `<img src="${item.cover}" alt="${item.title}" loading="lazy">`
+              : `<div class="cover-placeholder">📚<br><br>${item.title}</div>`
+            }
+            <span class="badge-status">${item.status}</span>
+            ${item.score ? `<span class="badge-score">★ ${item.score}</span>` : ""}
+            ${isPrint ? `<span class="badge-print">□ Print</span>` : ""}
+            ${item.link ? `<a class="badge-link" href="${item.link}" target="_blank" onclick="event.stopPropagation()">🔗 Ler</a>` : ""}
+          </div>
+          <div class="card-body">
+            <div class="card-title">${item.title}</div>
+            ${subtitle ? `<div class="card-sub">${subtitle}</div>` : ""}
+            ${tags.length > 0 ? `
+              <div class="card-tags">
+                ${tags.map(t => `<span class="mini-tag" title="${getTagDesc(t)}">${t}</span>`).join("")}
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function getTagDesc(sym) {
+    const found = CUSTOM_TAGS.find(t => t.sym === sym);
+    return found ? `${sym} - ${found.desc}` : sym;
+  }
+
+  function handleCardClick(id) {
+    if (isOwner()) {
+      openItemModal(id);
+    } else {
+      const item = allData[currentTab].find(x => x.id === id);
+      if (item && item.notes) alert(`📝 Notas de ${viewingUser} sobre "${item.title}":\n\n${item.notes}`);
+    }
+  }
+
+  /* Item Modal */
+  function openItemModal(id = null) {
+    if (!isOwner()) return;
+    const modal = document.getElementById("itemModal");
+    document.getElementById("itemForm").reset();
+    document.getElementById("editId").value = id || "";
+
+    document.querySelectorAll(".fic-only").forEach(el => el.style.display = currentTab === "fanfics" ? "flex" : "none");
+    document.querySelectorAll(".comic-only").forEach(el => el.style.display = currentTab === "comics" ? "flex" : "none");
+    document.querySelectorAll(".tags-only").forEach(el => el.style.display = currentTab !== "comics" ? "flex" : "none");
+
+    modalSelectedTags = [];
+
+    if (id) {
+      const item = allData[currentTab].find(x => x.id === id);
+      document.getElementById("modalTitle").textContent = "Editar Obra";
+      document.getElementById("deleteBtn").style.display = "inline-block";
+
+      document.getElementById("fieldTitle").value = item.title || "";
+      document.getElementById("fieldStatus").value = item.status || "Vou ler";
+      document.getElementById("fieldScore").value = item.score || "";
+      document.getElementById("fieldCoverUrl").value = item.cover || "";
+      document.getElementById("fieldNotes").value = item.notes || "";
+
+      if (currentTab === "fanfics") {
+        document.getElementById("fieldAuthor").value = item.author || "";
+        document.getElementById("fieldFandom").value = item.fandom || "";
+        document.getElementById("fieldLink").value = item.link || "";
+      } else if (currentTab === "comics") {
+        document.getElementById("fieldComicType").value = item.comicType || "Manhwa";
+        document.getElementById("fieldGenre").value = item.genre || "";
+        document.getElementById("fieldChapter").value = item.chapter || "";
+      }
+      modalSelectedTags = [...(item.tags || [])];
+    } else {
+      document.getElementById("modalTitle").textContent = "Adicionar Obra";
+      document.getElementById("deleteBtn").style.display = "none";
+    }
+
+    renderModalTagSelector();
+    modal.classList.add("open");
+  }
+
+  function closeItemModal() { document.getElementById("itemModal").classList.remove("open"); }
+
+  function renderModalTagSelector() {
+    const box = document.getElementById("modalTagSelector");
+    box.innerHTML = CUSTOM_TAGS.map(t => `
+      <button type="button" class="tag-chip ${modalSelectedTags.includes(t.sym) ? 'selected' : ''}" onclick="toggleModalTag('${t.sym.replace(/'/g, "\\'")}')">
+        <span class="tag-sym">${t.sym}</span>
+        <span>${t.desc}</span>
+      </button>
+    `).join("");
+  }
+
+  function toggleModalTag(sym) {
+    modalSelectedTags = modalSelectedTags.includes(sym)
+      ? modalSelectedTags.filter(s => s !== sym)
+      : [...modalSelectedTags, sym];
+    renderModalTagSelector();
+  }
+
+  function compressImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const maxW = 420;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        document.getElementById("fieldCoverUrl").value = canvas.toDataURL("image/jpeg", 0.82);
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function saveItem(e) {
+    e.preventDefault();
+    if (!isOwner()) return;
+
+    const id = document.getElementById("editId").value || "id_" + Date.now();
+    const itemData = {
+      id,
+      user: loggedUser.username,
+      title: document.getElementById("fieldTitle").value.trim(),
+      status: document.getElementById("fieldStatus").value,
+      score: document.getElementById("fieldScore").value,
+      cover: document.getElementById("fieldCoverUrl").value.trim(),
+      notes: document.getElementById("fieldNotes").value.trim(),
+      tags: currentTab !== "comics" ? [...modalSelectedTags] : []
+    };
+
+    if (currentTab === "fanfics") {
+      itemData.author = document.getElementById("fieldAuthor").value.trim();
+      itemData.fandom = document.getElementById("fieldFandom").value.trim();
+      itemData.link = document.getElementById("fieldLink").value.trim();
+    } else if (currentTab === "comics") {
+      itemData.comicType = document.getElementById("fieldComicType").value;
+      itemData.genre = document.getElementById("fieldGenre").value.trim();
+      itemData.chapter = document.getElementById("fieldChapter").value.trim();
+    }
+
+    closeItemModal();
+    showLoader(true, "⏳ Salvando na estante...");
+
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "saveItem",
+        username: loggedUser.username,
+        password: loggedUser.password,
+        tab: currentTab,
+        item: itemData
+      })
+    });
+    const result = await res.json();
+    showLoader(false);
+
+    if (result.status === "ok") {
+      await fetchAllData();
+    } else {
+      alert("Erro ao salvar: " + result.message);
+    }
+  }
+
+  async function deleteCurrentItem() {
+    const id = document.getElementById("editId").value;
+    if (!id || !confirm("Tem certeza que deseja excluir esta obra?")) return;
+
+    closeItemModal();
+    showLoader(true, "⏳ Excluindo...");
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "deleteItem",
+        username: loggedUser.username,
+        password: loggedUser.password,
+        tab: currentTab,
+        id: id
+      })
+    });
+    const result = await res.json();
+    showLoader(false);
+    if (result.status === "ok") await fetchAllData();
+  }
+
+  /* Auth Modal */
+  function openAuthModal() {
+    isRegisterMode = false;
+    updateAuthModalUI();
+    document.getElementById("logoutBtn").style.display = loggedUser ? "block" : "none";
+    document.getElementById("authModal").classList.add("open");
+  }
+
+  function closeAuthModal() { document.getElementById("authModal").classList.remove("open"); }
+
+  function toggleAuthMode() {
+    isRegisterMode = !isRegisterMode;
+    updateAuthModalUI();
+  }
+
+  function updateAuthModalUI() {
+    document.getElementById("authModalTitle").textContent = isRegisterMode ? "Criar Novo Perfil" : "Entrar na Minha Estante";
+    document.getElementById("emojiGroup").style.display = isRegisterMode ? "flex" : "none";
+    document.getElementById("authSubmitBtn").textContent = isRegisterMode ? "Criar Perfil" : "Entrar";
+    document.getElementById("toggleAuthModeBtn").textContent = isRegisterMode
+      ? "Já tenho perfil — Voltar para Login"
+      : "Não tenho perfil ainda — Criar agora";
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const username = document.getElementById("authUser").value.trim();
+    const password = document.getElementById("authPass").value;
+    const emoji = document.getElementById("authEmoji").value.trim() || "📚";
+
+    showLoader(true, isRegisterMode ? "⏳ Criando perfil..." : "⏳ Verificando...");
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: isRegisterMode ? "register" : "login",
+        username,
+        password,
+        emoji
+      })
+    });
+    const result = await res.json();
+    showLoader(false);
+
+    if (result.status === "ok") {
+      loggedUser = { username, password };
+      localStorage.setItem("shelf_logged_user", JSON.stringify(loggedUser));
+      viewingUser = username;
+      closeAuthModal();
+      await fetchAllData();
+    } else {
+      alert(result.message || "Erro ao entrar.");
+    }
+  }
+
+  function logoutUser() {
+    loggedUser = null;
+    localStorage.removeItem("shelf_logged_user");
+    closeAuthModal();
+    updatePermissionsUI();
+    renderShelf();
+  }
+
+  init();
+</script>
+</body>
+</html>
