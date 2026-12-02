@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23181522'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='16' fill='none' stroke='%23b892ff' stroke-opacity='0.35' stroke-width='2'/%3E%3Cpath d='M21 12 H43 A3 3 0 0 1 46 15 V52 L32 42 L18 52 V15 A3 3 0 0 1 21 12 Z' fill='%23272236' stroke='%23b892ff' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M32 20 L34.2 26.8 L41 29 L34.2 31.2 L32 38 L29.8 31.2 L23 29 L29.8 26.8 Z' fill='%23ffd166'/%3E%3Ccircle cx='32' cy='16' r='1.5' fill='%237bdff2'/%3E%3C/svg%3E">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Estante Compartilhada</title>
@@ -103,9 +104,9 @@
     .tab-btn {
       background: transparent;
       color: var(--text-muted);
-      padding: 11px 16px;
+      padding: 11px 14px;
       border-radius: 10px 10px 0 0;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       border-bottom: 3px solid transparent;
       white-space: nowrap;
     }
@@ -214,6 +215,9 @@
       background: linear-gradient(135deg, #272334, #181620);
       overflow: hidden;
     }
+    .cover-wrapper.square-cover {
+      aspect-ratio: 1 / 1;
+    }
     .cover-wrapper img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cover-placeholder {
       width: 100%;
@@ -300,14 +304,18 @@
     label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
 
     /* Controle limpo dos campos por aba */
-    .fic-only, .comic-only, .anime-only, .series-only, .filmes-only, .tags-only { display: none; }
+    .livros-only, .fic-only, .comic-only, .anime-only, .series-only, .filmes-only, .jogos-only, .musicas-only, .tags-only { display: none; }
     form.mode-novels .tags-only { display: flex; }
+    form.mode-livros .livros-only,
+    form.mode-livros .tags-only { display: flex; }
     form.mode-fanfics .fic-only,
     form.mode-fanfics .tags-only { display: flex; }
     form.mode-comics .comic-only { display: flex; }
     form.mode-animes .anime-only { display: flex; }
     form.mode-series .series-only { display: flex; }
     form.mode-filmes .filmes-only { display: flex; }
+    form.mode-jogos .jogos-only { display: flex; }
+    form.mode-musicas .musicas-only { display: flex; }
 
     .modal-tag-selector {
       display: flex;
@@ -353,7 +361,16 @@
 <header>
   <div class="header-top">
     <div class="brand-group">
-      <div class="logo">📚 Estante</div>
+      <div class="logo" style="display:flex; align-items:center; gap:10px;">
+  <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="18" fill="#252033"/>
+    <rect x="2" y="2" width="60" height="60" rx="16" stroke="var(--accent)" stroke-opacity="0.4" stroke-width="2"/>
+    <path d="M21 12 H43 A3 3 0 0 1 46 15 V52 L32 42 L18 52 V15 A3 3 0 0 1 21 12 Z" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M32 20 L34.2 26.8 L41 29 L34.2 31.2 L32 38 L29.8 31.2 L23 29 L29.8 26.8 Z" fill="var(--gold)"/>
+    <circle cx="32" cy="16" r="1.6" fill="var(--print-badge)"/>
+  </svg>
+  <span>Estante</span>
+</div>
       <div class="shelf-switcher">
         <label>Vendo estante de:</label>
         <select id="viewingUserSelect" onchange="changeViewingUser()"></select>
@@ -368,12 +385,15 @@
   </div>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="novels" onclick="switchTab('novels')">📖 Novels</button>
+    <button class="tab-btn active" data-tab="novels" onclick="switchTab('novels')">🌐 Webnovels</button>
+    <button class="tab-btn" data-tab="livros" onclick="switchTab('livros')">📖 Livros</button>
     <button class="tab-btn" data-tab="fanfics" onclick="switchTab('fanfics')">✍️ Fanfics</button>
     <button class="tab-btn" data-tab="comics" onclick="switchTab('comics')">🎨 Manhwas / Mangás / Manhuas</button>
     <button class="tab-btn" data-tab="animes" onclick="switchTab('animes')">🎬 Animes</button>
     <button class="tab-btn" data-tab="series" onclick="switchTab('series')">📺 Séries / Doramas</button>
     <button class="tab-btn" data-tab="filmes" onclick="switchTab('filmes')">🎥 Filmes</button>
+    <button class="tab-btn" data-tab="jogos" onclick="switchTab('jogos')">🎮 Jogos</button>
+    <button class="tab-btn" data-tab="musicas" onclick="switchTab('musicas')">🎵 Músicas</button>
   </nav>
 </header>
 
@@ -382,14 +402,14 @@
 
   <div class="controls">
     <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Buscar por título, autor, fandom ou gênero..." oninput="renderShelf()">
+      <input type="text" id="searchInput" placeholder="Buscar por título, artista, autor, fandom, gênero..." oninput="renderShelf()">
     </div>
     <div class="filter-group">
       <select id="statusFilter" onchange="renderShelf()">
         <option value="">Todos os Status</option>
-        <option value="Lendo">Lendo / Assistindo</option>
-        <option value="Já li">Já li / Já vi</option>
-        <option value="Vou ler">Vou ler / Vou ver</option>
+        <option value="Lendo">Em andamento (Lendo / Assistindo / Jogando / Ouvindo)</option>
+        <option value="Já li">Concluído (Já li / Já vi / Zerei / Favorita)</option>
+        <option value="Vou ler">Na lista (Vou ler / ver / jogar / ouvir)</option>
         <option value="Quero">Quero</option>
         <option value="Dropado">Dropado</option>
       </select>
@@ -406,6 +426,14 @@
         <option value="Dorama">Dorama</option>
         <option value="Série">Série</option>
         <option value="Minissérie">Minissérie</option>
+      </select>
+
+      <select id="musicTypeFilter" style="display:none;" onchange="renderShelf()">
+        <option value="">Todos os Tipos</option>
+        <option value="Música / Single">Música / Single</option>
+        <option value="Álbum / EP">Álbum / EP</option>
+        <option value="OST">OST / Trilha</option>
+        <option value="Playlist">Playlist</option>
       </select>
 
       <select id="sortFilter" onchange="renderShelf()">
@@ -440,7 +468,7 @@
       <input type="hidden" id="editId">
       <div class="form-grid">
         <div class="form-group full">
-          <label>Título *</label>
+          <label>Título / Nome *</label>
           <input type="text" id="fieldTitle" required>
         </div>
 
@@ -458,6 +486,22 @@
         <div class="form-group">
           <label>Nota (0 a 10)</label>
           <input type="number" id="fieldScore" step="0.5" min="0" max="10">
+        </div>
+
+        <!-- Livros fields -->
+        <div class="form-group livros-only">
+          <label>Autor(a)</label>
+          <input type="text" id="fieldBookAuthor">
+        </div>
+
+        <div class="form-group livros-only">
+          <label>Gênero(s)</label>
+          <input type="text" id="fieldBookGenre" placeholder="Ex: Fantasia, Romance, Clássico">
+        </div>
+
+        <div class="form-group full livros-only">
+          <label>Página / Edição (opcional)</label>
+          <input type="text" id="fieldBookProgress" placeholder="Ex: Pág. 142 • Capa Dura">
         </div>
 
         <!-- Fanfic fields -->
@@ -538,6 +582,48 @@
           <input type="text" id="fieldFilmExtra" placeholder="Ex: 2024 • Netflix">
         </div>
 
+        <!-- Jogos fields -->
+        <div class="form-group jogos-only">
+          <label>Plataforma</label>
+          <input type="text" id="fieldGamePlatform" placeholder="Ex: PC, Switch, PS5, Mobile">
+        </div>
+
+        <div class="form-group jogos-only">
+          <label>Gênero(s)</label>
+          <input type="text" id="fieldGameGenre" placeholder="Ex: RPG, Aventura, Cozy">
+        </div>
+
+        <div class="form-group full jogos-only">
+          <label>Progresso / Horas jogadas (opcional)</label>
+          <input type="text" id="fieldGameProgress" placeholder="Ex: 45h • Ato 2">
+        </div>
+
+        <!-- Musicas fields -->
+        <div class="form-group musicas-only">
+          <label>Artista / Banda</label>
+          <input type="text" id="fieldMusicArtist" placeholder="Ex: AKUGETSU, PLAVE, Stray Kids">
+        </div>
+
+        <div class="form-group musicas-only">
+          <label>Tipo</label>
+          <select id="fieldMusicType">
+            <option value="Música / Single">Música / Single</option>
+            <option value="Álbum / EP">Álbum / EP</option>
+            <option value="OST">OST / Trilha</option>
+            <option value="Playlist">Playlist</option>
+          </select>
+        </div>
+
+        <div class="form-group musicas-only">
+          <label>Gênero / Idioma</label>
+          <input type="text" id="fieldMusicGenre" placeholder="Ex: K-Pop, C-Pop, Rock, OST">
+        </div>
+
+        <div class="form-group musicas-only">
+          <label>Link para ouvir (opcional)</label>
+          <input type="url" id="fieldMusicLink" placeholder="https://open.spotify.com/... ou YouTube">
+        </div>
+
         <!-- Cover -->
         <div class="form-group full">
           <label>Capa (cole URL ou envie imagem do dispositivo)</label>
@@ -545,7 +631,7 @@
           <input type="file" id="fieldCoverFile" accept="image/*" style="margin-top:6px; font-size:0.8rem;" onchange="compressImage(event)">
         </div>
 
-        <!-- Tags (Novels & Fanfics) -->
+        <!-- Tags (Webnovels, Livros & Fanfics) -->
         <div class="form-group full tags-only">
           <label>Tags Personalizadas</label>
           <div class="modal-tag-selector" id="modalTagSelector"></div>
@@ -604,7 +690,7 @@
 <div class="loader-overlay" id="loader">⏳ Sincronizando com a planilha...</div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkQBDcUJx58hTzNg2ug-OYYf_dafPxgvEfYL2aSy_BnmXM2obxNm58WTadeu_PIk03TA/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwP-k2qJjXfr6C6ZeuRkJ1dXpkO2UOui4ycb7P-kWOLQHgHPmlOpiPJhwga0ZrDMGrIDQ/exec";
 
   const CUSTOM_TAGS = [
     { sym: "☆", desc: "Favorite" },
@@ -638,7 +724,7 @@
     { sym: "₩", desc: "Comic" }
   ];
 
-  let allData = { users: [], novels: [], fanfics: [], comics: [], animes: [], series: [], filmes: [] };
+  let allData = { users: [], novels: [], livros: [], fanfics: [], comics: [], animes: [], series: [], filmes: [], jogos: [], musicas: [] };
   let loggedUser = JSON.parse(localStorage.getItem("shelf_logged_user")) || null;
   let viewingUser = "";
   let currentTab = "novels";
@@ -761,20 +847,29 @@
   function switchTab(tab) {
     currentTab = tab;
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    const hasTags = tab === "novels" || tab === "fanfics";
+    const hasTags = tab === "novels" || tab === "livros" || tab === "fanfics";
     document.getElementById("comicTypeFilter").style.display = tab === "comics" ? "inline-block" : "none";
     document.getElementById("seriesTypeFilter").style.display = tab === "series" ? "inline-block" : "none";
+    document.getElementById("musicTypeFilter").style.display = tab === "musicas" ? "inline-block" : "none";
     document.getElementById("toggleTagsBtn").style.display = hasTags ? "inline-block" : "none";
     if (!hasTags) document.getElementById("tagDrawer").classList.remove("open");
     renderShelf();
   }
 
   function formatStatusLabel(status, tab) {
-    const isWatch = tab === "animes" || tab === "series" || tab === "filmes";
-    if (!isWatch) return status;
-    if (status === "Lendo") return "Assistindo";
-    if (status === "Já li") return "Já vi";
-    if (status === "Vou ler") return "Vou ver";
+    if (tab === "animes" || tab === "series" || tab === "filmes") {
+      if (status === "Lendo") return "Assistindo";
+      if (status === "Já li") return "Já vi";
+      if (status === "Vou ler") return "Vou ver";
+    } else if (tab === "jogos") {
+      if (status === "Lendo") return "Jogando";
+      if (status === "Já li") return "Zerei";
+      if (status === "Vou ler") return "Vou jogar";
+    } else if (tab === "musicas") {
+      if (status === "Lendo") return "Ouvindo em loop";
+      if (status === "Já li") return "Favorita";
+      if (status === "Vou ler") return "Vou ouvir";
+    }
     return status;
   }
 
@@ -783,8 +878,9 @@
     const status = document.getElementById("statusFilter").value;
     const comicType = document.getElementById("comicTypeFilter").value;
     const seriesType = document.getElementById("seriesTypeFilter").value;
+    const musicType = document.getElementById("musicTypeFilter").value;
     const sort = document.getElementById("sortFilter").value;
-    const hasTags = currentTab === "novels" || currentTab === "fanfics";
+    const hasTags = currentTab === "novels" || currentTab === "livros" || currentTab === "fanfics";
 
     let items = (allData[currentTab] || []).filter(item =>
       String(item.user || "").toLowerCase() === String(viewingUser || "").toLowerCase()
@@ -793,19 +889,22 @@
     items = items.filter(item => {
       const textMatch =
         String(item.title || "").toLowerCase().includes(search) ||
+        String(item.artist || "").toLowerCase().includes(search) ||
         String(item.author || "").toLowerCase().includes(search) ||
         String(item.fandom || "").toLowerCase().includes(search) ||
-        String(item.genre || "").toLowerCase().includes(search);
+        String(item.genre || "").toLowerCase().includes(search) ||
+        String(item.platform || "").toLowerCase().includes(search);
 
       const statusMatch = !status || item.status === status;
       const comicTypeMatch = currentTab !== "comics" || !comicType || item.comicType === comicType;
       const seriesTypeMatch = currentTab !== "series" || !seriesType || item.seriesType === seriesType;
+      const musicTypeMatch = currentTab !== "musicas" || !musicType || item.musicType === musicType;
       const tagsMatch =
         !hasTags ||
         activeTagFilters.length === 0 ||
         activeTagFilters.every(t => (item.tags || []).includes(t));
 
-      return textMatch && statusMatch && comicTypeMatch && seriesTypeMatch && tagsMatch;
+      return textMatch && statusMatch && comicTypeMatch && seriesTypeMatch && musicTypeMatch && tagsMatch;
     });
 
     if (sort === "score") {
@@ -816,11 +915,11 @@
       items.reverse();
     }
 
-    document.getElementById("shelfStats").textContent = `Estante de ${viewingUser || "..."} • ${items.length} obra(s)`;
+    document.getElementById("shelfStats").textContent = `Estante de ${viewingUser || "..."} • ${items.length} item(ns)`;
 
     const shelf = document.getElementById("bookshelf");
     if (items.length === 0) {
-      shelf.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; padding:30px 0;">Nenhuma obra encontrada aqui.</p>`;
+      shelf.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; padding:30px 0;">Nenhum item encontrado aqui.</p>`;
       return;
     }
 
@@ -831,19 +930,23 @@
       const displayStatus = formatStatusLabel(item.status, currentTab);
 
       let subtitle = "";
-      if (currentTab === "fanfics") subtitle = [item.author, item.fandom].filter(Boolean).join(" • ");
+      if (currentTab === "livros") subtitle = [item.author, item.genre, item.progress].filter(Boolean).join(" • ");
+      else if (currentTab === "fanfics") subtitle = [item.author, item.fandom].filter(Boolean).join(" • ");
       else if (currentTab === "comics") subtitle = [item.comicType, item.genre, item.chapter].filter(Boolean).join(" • ");
       else if (currentTab === "animes") subtitle = [item.genre, item.episode].filter(Boolean).join(" • ");
       else if (currentTab === "series") subtitle = [item.seriesType, item.genre, item.episode].filter(Boolean).join(" • ");
       else if (currentTab === "filmes") subtitle = [item.genre, item.extraInfo].filter(Boolean).join(" • ");
+      else if (currentTab === "jogos") subtitle = [item.platform, item.genre, item.progress].filter(Boolean).join(" • ");
+      else if (currentTab === "musicas") subtitle = [item.artist, item.musicType, item.genre].filter(Boolean).join(" • ");
       else subtitle = item.notes || "";
 
-      const icons = { animes: "🎬", series: "📺", filmes: "🎥" };
+      const icons = { novels: "🌐", livros: "📖", fanfics: "✍️", comics: "🎨", animes: "🎬", series: "📺", filmes: "🎥", jogos: "🎮", musicas: "🎵" };
       const placeholderIcon = icons[currentTab] || "📚";
+      const linkText = currentTab === "musicas" ? "🎧 Ouvir" : "🔗 Ler";
 
       return `
         <div class="book-card ${isFav ? 'is-favorite' : ''}" onclick="handleCardClick('${item.id}')">
-          <div class="cover-wrapper">
+          <div class="cover-wrapper ${currentTab === 'musicas' ? 'square-cover' : ''}">
             ${item.cover
               ? `<img src="${item.cover}" alt="${item.title}" loading="lazy">`
               : `<div class="cover-placeholder">${placeholderIcon}<br><br>${item.title}</div>`
@@ -851,7 +954,7 @@
             <span class="badge-status">${displayStatus}</span>
             ${item.score ? `<span class="badge-score">★ ${item.score}</span>` : ""}
             ${isPrint ? `<span class="badge-print">□ Print</span>` : ""}
-            ${item.link ? `<a class="badge-link" href="${item.link}" target="_blank" onclick="event.stopPropagation()">🔗 Ler</a>` : ""}
+            ${item.link ? `<a class="badge-link" href="${item.link}" target="_blank" onclick="event.stopPropagation()">${linkText}</a>` : ""}
           </div>
           <div class="card-body">
             <div class="card-title">${item.title}</div>
@@ -884,10 +987,12 @@
   function updateModalStatusOptions() {
     const sel = document.getElementById("fieldStatus");
     const isWatch = currentTab === "animes" || currentTab === "series" || currentTab === "filmes";
+    const isGame = currentTab === "jogos";
+    const isMusic = currentTab === "musicas";
     sel.innerHTML = `
-      <option value="Vou ler">${isWatch ? "Vou ver" : "Vou ler"}</option>
-      <option value="Lendo">${isWatch ? "Assistindo" : "Lendo"}</option>
-      <option value="Já li">${isWatch ? "Já vi" : "Já li"}</option>
+      <option value="Vou ler">${isWatch ? "Vou ver" : isGame ? "Vou jogar" : isMusic ? "Vou ouvir" : "Vou ler"}</option>
+      <option value="Lendo">${isWatch ? "Assistindo" : isGame ? "Jogando" : isMusic ? "Ouvindo em loop" : "Lendo"}</option>
+      <option value="Já li">${isWatch ? "Já vi" : isGame ? "Zerei" : isMusic ? "Favorita" : "Já li"}</option>
       <option value="Quero">Quero</option>
       <option value="Dropado">Dropado</option>
     `;
@@ -907,7 +1012,7 @@
 
     if (id) {
       const item = allData[currentTab].find(x => x.id === id);
-      document.getElementById("modalTitle").textContent = "Editar Obra";
+      document.getElementById("modalTitle").textContent = "Editar Item";
       document.getElementById("deleteBtn").style.display = "inline-block";
 
       document.getElementById("fieldTitle").value = item.title || "";
@@ -916,7 +1021,11 @@
       document.getElementById("fieldCoverUrl").value = item.cover || "";
       document.getElementById("fieldNotes").value = item.notes || "";
 
-      if (currentTab === "fanfics") {
+      if (currentTab === "livros") {
+        document.getElementById("fieldBookAuthor").value = item.author || "";
+        document.getElementById("fieldBookGenre").value = item.genre || "";
+        document.getElementById("fieldBookProgress").value = item.progress || "";
+      } else if (currentTab === "fanfics") {
         document.getElementById("fieldAuthor").value = item.author || "";
         document.getElementById("fieldFandom").value = item.fandom || "";
         document.getElementById("fieldLink").value = item.link || "";
@@ -934,10 +1043,19 @@
       } else if (currentTab === "filmes") {
         document.getElementById("fieldFilmGenre").value = item.genre || "";
         document.getElementById("fieldFilmExtra").value = item.extraInfo || "";
+      } else if (currentTab === "jogos") {
+        document.getElementById("fieldGamePlatform").value = item.platform || "";
+        document.getElementById("fieldGameGenre").value = item.genre || "";
+        document.getElementById("fieldGameProgress").value = item.progress || "";
+      } else if (currentTab === "musicas") {
+        document.getElementById("fieldMusicArtist").value = item.artist || "";
+        document.getElementById("fieldMusicType").value = item.musicType || "Música / Single";
+        document.getElementById("fieldMusicGenre").value = item.genre || "";
+        document.getElementById("fieldMusicLink").value = item.link || "";
       }
       modalSelectedTags = [...(item.tags || [])];
     } else {
-      document.getElementById("modalTitle").textContent = "Adicionar Obra";
+      document.getElementById("modalTitle").textContent = "Adicionar Item";
       document.getElementById("deleteBtn").style.display = "none";
     }
 
@@ -989,7 +1107,7 @@
     if (!isOwner()) return;
 
     const id = document.getElementById("editId").value || "id_" + Date.now();
-    const hasTags = currentTab === "novels" || currentTab === "fanfics";
+    const hasTags = currentTab === "novels" || currentTab === "livros" || currentTab === "fanfics";
     const itemData = {
       id,
       user: loggedUser.username,
@@ -1001,7 +1119,11 @@
       tags: hasTags ? [...modalSelectedTags] : []
     };
 
-    if (currentTab === "fanfics") {
+    if (currentTab === "livros") {
+      itemData.author = document.getElementById("fieldBookAuthor").value.trim();
+      itemData.genre = document.getElementById("fieldBookGenre").value.trim();
+      itemData.progress = document.getElementById("fieldBookProgress").value.trim();
+    } else if (currentTab === "fanfics") {
       itemData.author = document.getElementById("fieldAuthor").value.trim();
       itemData.fandom = document.getElementById("fieldFandom").value.trim();
       itemData.link = document.getElementById("fieldLink").value.trim();
@@ -1019,6 +1141,15 @@
     } else if (currentTab === "filmes") {
       itemData.genre = document.getElementById("fieldFilmGenre").value.trim();
       itemData.extraInfo = document.getElementById("fieldFilmExtra").value.trim();
+    } else if (currentTab === "jogos") {
+      itemData.platform = document.getElementById("fieldGamePlatform").value.trim();
+      itemData.genre = document.getElementById("fieldGameGenre").value.trim();
+      itemData.progress = document.getElementById("fieldGameProgress").value.trim();
+    } else if (currentTab === "musicas") {
+      itemData.artist = document.getElementById("fieldMusicArtist").value.trim();
+      itemData.musicType = document.getElementById("fieldMusicType").value;
+      itemData.genre = document.getElementById("fieldMusicGenre").value.trim();
+      itemData.link = document.getElementById("fieldMusicLink").value.trim();
     }
 
     closeItemModal();
@@ -1046,7 +1177,7 @@
 
   async function deleteCurrentItem() {
     const id = document.getElementById("editId").value;
-    if (!id || !confirm("Tem certeza que deseja excluir esta obra?")) return;
+    if (!id || !confirm("Tem certeza que deseja excluir este item?")) return;
 
     closeItemModal();
     showLoader(true, "⏳ Excluindo...");
